@@ -32,6 +32,7 @@ struct WavSpec
     std::vector<ExtraChunk> chunks;
     std::vector<std::uint8_t> trailing;
     bool placeholder_sizes = false; // RIFF and data sizes 0xFFFFFFFF
+    std::uint8_t pad_byte = 0;
     std::uint32_t seed = 1;
 };
 

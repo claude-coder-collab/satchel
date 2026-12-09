@@ -205,14 +205,22 @@ VoidResult restore(const std::vector<Header>& headers, const MemberOpener& open,
     }
     else
         records = lead.foreign;
+    std::vector<std::uint8_t> padding;
     if (lead.project)
+    {
         trailing = lead.project->trailing;
+        padding = lead.project->padding;
+    }
     if (records.empty())
         return fail(Status::CorruptArchive, "FLAC file carries no foreign metadata");
 
     auto layout = layout_from_records(records, channels, width, info.total_samples, trailing.size());
     if (!layout)
         return std::unexpected(layout.error());
+    if (padding.empty())
+        padding.assign(static_cast<std::size_t>(layout->audio_padding), 0);
+    else if (padding.size() != layout->audio_padding)
+        return fail(Status::CorruptArchive, "stored padding does not match the container");
 
     std::vector<std::unique_ptr<IChunkedStream>> streams;
     std::vector<std::unique_ptr<Decoder>> decoders;
@@ -394,10 +402,9 @@ VoidResult restore(const std::vector<Header>& headers, const MemberOpener& open,
         {
             if (auto r = write_audio(); !r)
                 return r;
-            if (layout->audio_padding > 0)
+            if (!padding.empty())
             {
-                const std::vector<std::uint8_t> pad(static_cast<std::size_t>(layout->audio_padding), 0);
-                if (auto r = emit(pad); !r)
+                if (auto r = emit(padding); !r)
                     return r;
             }
         }

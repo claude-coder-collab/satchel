@@ -291,6 +291,7 @@ Multi-mono members don't use the standard blocks, because they describe the orig
 [4-byte length][private chunk data, deflate-compressed]   layout 2, and layout 1 in _ch01 only; else empty
 [4-byte length][trailing bytes]   bytes after the last chunk that no chunk contains; usually empty
 [32-byte SHA-256 of original file]
+[1-byte length][padding bytes]   schema 2 only: the padding after the audio chunk when it is not all zero
 ```
 
 Block order in each FLAC file: `fLaC` → STREAMINFO → VORBIS_COMMENT → standard foreign blocks (layout 0) → project block → audio frames.

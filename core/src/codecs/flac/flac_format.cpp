@@ -347,7 +347,7 @@ std::vector<std::uint8_t> ProjectBlock::serialize() const
 {
     ByteWriter w;
     w.bytes(product::flac_application_id);
-    w.u8(schema);
+    w.u8(padding.empty() ? schema : std::max(schema, padding_schema));
     w.u8(static_cast<std::uint8_t>(layout));
     w.bytes(group_id);
     w.u16be(channel_index);
@@ -359,6 +359,11 @@ std::vector<std::uint8_t> ProjectBlock::serialize() const
     w.u32be(static_cast<std::uint32_t>(trailing.size()));
     w.bytes(trailing);
     w.bytes(sha256);
+    if (!padding.empty())
+    {
+        w.u8(static_cast<std::uint8_t>(padding.size()));
+        w.bytes(padding);
+    }
     return w.take();
 }
 
@@ -405,6 +410,14 @@ std::optional<ProjectBlock> ProjectBlock::parse(std::span<const std::uint8_t> co
         return std::nullopt;
     p.trailing.assign(trail->begin(), trail->end());
     std::memcpy(p.sha256.data(), sha->data(), 32);
+    if (p.schema >= padding_schema)
+    {
+        const auto pad_len = r.u8();
+        const auto pad = pad_len ? r.bytes(*pad_len) : std::nullopt;
+        if (!pad || pad->empty() || pad->size() > 7)
+            return std::nullopt;
+        p.padding.assign(pad->begin(), pad->end());
+    }
     return p;
 }
 

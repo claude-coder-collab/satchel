@@ -36,6 +36,29 @@ void check_tiles(const PcmLayout& l)
 
 }
 
+TEST_CASE("non-zero padding after the audio is kept", "[pcm]")
+{
+    test::WavSpec spec;
+    spec.bits = 24;
+    spec.channels = 1;
+    spec.frames = 1;
+    spec.pad_byte = 0x2B;
+    spec.chunks = { { "FLLR", std::vector<std::uint8_t>(100, 0), true } };
+    for (const auto& bytes : { test::make_wav(spec), test::make_rf64(spec) })
+    {
+        auto s = scan(bytes);
+        REQUIRE(s.layout);
+        CHECK(s.layout->audio_padding == 1);
+        CHECK(s.layout->padding_bytes == std::vector<std::uint8_t>{ 0x2B });
+        check_tiles(*s.layout);
+    }
+    spec.pad_byte = 0;
+    auto zero = scan(test::make_wav(spec));
+    REQUIRE(zero.layout);
+    CHECK(zero.layout->audio_padding == 1);
+    CHECK(zero.layout->padding_bytes.empty());
+}
+
 TEST_CASE("WAV variants are eligible", "[pcm]")
 {
     for (const std::uint16_t bits : { std::uint16_t{ 8 }, std::uint16_t{ 16 }, std::uint16_t{ 24 }, std::uint16_t{ 32 } })

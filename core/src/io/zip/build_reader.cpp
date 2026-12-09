@@ -305,6 +305,15 @@ void Reader::flac(std::size_t i, IChunkedStream& stream)
             return fatal(i, t.error());
         trailing = std::move(*t);
     }
+    std::vector<std::uint8_t> padding;
+    if (layout.audio_padding > 0)
+    {
+        auto pad = flac::read_range(stream, layout.audio_offset + layout.audio_size, layout.audio_padding);
+        if (!pad)
+            return fatal(i, pad.error());
+        if (std::ranges::any_of(*pad, [](std::uint8_t b) { return b != 0; }))
+            padding = std::move(*pad);
+    }
 
     if (!state->patch_hashes)
     {
@@ -363,6 +372,7 @@ void Reader::flac(std::size_t i, IChunkedStream& stream)
         {
             hp.project.private_data = private_data;
             hp.project.trailing = trailing;
+            hp.project.padding = padding;
         }
         if (state->hashes)
             hp.project.sha256 = state->hashes->sha256;

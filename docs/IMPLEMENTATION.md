@@ -237,7 +237,7 @@ for RIFF/WAVE, RF64/WAVE, BW64/WAVE, FORM/AIFF, FORM/AIFC, `caff` v1 and the Wav
 GUIDs. The extension does not matter. `scan_pcm` walks the chunk headers with seeks and splits the
 file into:
 
-    blocks before the audio header | audio header | samples | zero padding | blocks after | trailing
+    blocks before the audio header | audio header | samples | padding | blocks after | trailing
 
 The blocks must tile the file exactly, or the file falls back to store. Rules per container:
 
@@ -263,8 +263,8 @@ type are separate blocks; the tool actually writes them as one 12-byte block.
 - 2^36 frames or more;
 - a block or trailing data larger than 16,777,211 bytes;
 - any structural problem: missing or duplicate fmt/COMM/desc/data, data before the format chunk,
-  sizes past the container or file end, placeholder sizes, a partial last frame, non-zero padding
-  after the audio, a non-zero SSND offset, an SSND size that disagrees with COMM.
+  sizes past the container or file end, placeholder sizes, a partial last frame, a non-zero SSND
+  offset, an SSND size that disagrees with COMM.
 
 Fallback entries are always stored, not deflated (zip design 6).
 
@@ -308,9 +308,15 @@ Fallback entries are always stored, not deflated (zip design 6).
   temp directory), patched there, then copied into the archive in channel order. They never need
   two passes. Spill files are removed on success, failure and cancel.
 
-**Project block** (all integers big-endian): ID (4) | schema 1 | layout | group ID (16) |
+**Project block** (all integers big-endian): ID (4) | schema | layout | group ID (16) |
 channel index | channel count | u16 name length + name | u32 length + private data | u32 length +
-trailing bytes | SHA-256 (32).
+trailing bytes | SHA-256 (32) | schema 2 only: u8 length (1–7) + padding bytes.
+
+- Schema is 1 unless the padding after the audio is not all zero (some recorders leave a stray
+  byte in the RIFF pad byte). Then it is 2 and the padding is stored verbatim after the SHA-256,
+  in the multichannel file or `_ch01`, and restore writes it back instead of zeros. Older
+  versions parse a schema-2 block but restore zeros, so extraction fails the SHA-256 check rather
+  than producing a different file. `flac -d` also writes zeros there.
 
 - The original name is the file name only (no folders). If the user renamed the FLAC entry, it is
   the new stem plus the original extension.

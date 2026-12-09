@@ -150,7 +150,7 @@ std::vector<std::uint8_t> make_wav(const WavSpec& s)
     body.u32le(s.placeholder_sizes ? 0xFFFFFFFFu : static_cast<std::uint32_t>(audio.size()));
     body.bytes(audio);
     if (audio.size() & 1)
-        body.u8(0);
+        body.u8(s.pad_byte);
     for (const auto& c : s.chunks)
     {
         if (c.after_audio)
@@ -178,7 +178,7 @@ std::vector<std::uint8_t> make_rf64(const WavSpec& s)
     rest.u32le(0xFFFFFFFFu);
     rest.bytes(audio);
     if (audio.size() & 1)
-        rest.u8(0);
+        rest.u8(s.pad_byte);
     for (const auto& c : s.chunks)
     {
         if (c.after_audio)

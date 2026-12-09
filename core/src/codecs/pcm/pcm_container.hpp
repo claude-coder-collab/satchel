@@ -36,7 +36,7 @@ struct ForeignBlock
 };
 
 // Result of a header-only walk: the file is exactly
-//   blocks before the audio header | audio header | samples | zero padding | blocks after | trailing
+//   blocks before the audio header | audio header | samples | padding | blocks after | trailing
 struct PcmLayout
 {
     PcmContainer container = PcmContainer::Wav;
@@ -51,6 +51,7 @@ struct PcmLayout
     std::uint64_t audio_offset = 0;
     std::uint64_t audio_size = 0;
     std::uint64_t audio_padding = 0;
+    std::vector<std::uint8_t> padding_bytes;
     std::uint64_t trailing_offset = 0;
     std::uint64_t trailing_size = 0;
     std::uint64_t file_size = 0;

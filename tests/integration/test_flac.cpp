@@ -53,6 +53,14 @@ std::vector<Case> corpus()
     odd.channels = 1;
     odd.frames = 12345;
     c.push_back({ "odd8.wav", test::make_wav(odd) });
+    test::WavSpec odd_pad;
+    odd_pad.bits = 24;
+    odd_pad.channels = 1;
+    odd_pad.frames = 4097;
+    odd_pad.pad_byte = 0x2B;
+    odd_pad.chunks = { { "FLLR", std::vector<std::uint8_t>(64, 0), true } };
+    c.push_back({ "oddpad24.wav", test::make_wav(odd_pad) });
+    c.push_back({ "oddpad24rf.rf64", test::make_rf64(odd_pad) });
     test::WavSpec r;
     r.frames = 50000;
     r.chunks = { { "bext", test::bext_chunk("rf", "x", 1), false } };

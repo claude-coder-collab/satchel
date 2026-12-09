@@ -158,7 +158,7 @@ std::optional<PcmScan> finish_layout(Scanner& sc, PcmLayout& l, std::uint64_t co
         if (!pad)
             return not_parsable("cannot read padding");
         if (std::ranges::any_of(*pad, [](std::uint8_t b) { return b != 0; }))
-            return not_parsable("non-zero padding after the audio data");
+            l.padding_bytes = std::move(*pad);
     }
     l.trailing_offset = container_end;
     l.trailing_size = sc.size() - container_end;

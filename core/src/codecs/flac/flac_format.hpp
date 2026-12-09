@@ -95,6 +95,7 @@ enum class Layout : std::uint8_t {
 struct ProjectBlock
 {
     static constexpr std::uint8_t current_schema = 1;
+    static constexpr std::uint8_t padding_schema = 2;
     using GroupId = std::array<std::uint8_t, 16>;
 
     std::uint8_t schema = current_schema;
@@ -106,6 +107,7 @@ struct ProjectBlock
     std::vector<std::uint8_t> private_data; // deflate-compressed records
     std::vector<std::uint8_t> trailing;
     std::array<std::uint8_t, 32> sha256{};
+    std::vector<std::uint8_t> padding;
 
     // Block content including the 4-byte application ID.
     [[nodiscard]] std::vector<std::uint8_t> serialize() const;
